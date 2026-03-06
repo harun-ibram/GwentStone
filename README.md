@@ -132,6 +132,82 @@ There are Minion cards and Hero cards.
   - Each Player only has 1 Hero card, given at the beginning of the game.
 
 
+## OOP Design Patterns
+
+### 1. Singleton Pattern
+**Class:** `game/Table.java`
+
+The game table is implemented as a Singleton, ensuring only one instance exists throughout the
+application. It uses lazy initialization with a private constructor and a static `getInstance()`
+method.
+- `private static Table instance` holds the single instance.
+- `getInstance()` creates the instance on first access.
+- `resetTable()` reuses the existing instance instead of creating a new one.
+
+### 2. Factory Pattern
+**Classes:** `game/Game.java` (`setActions` method), `players/Deck.java` (constructor)
+
+Object creation is delegated to factory logic that decides which concrete subclass to instantiate
+based on input data:
+- `Game.setActions()` reads the command string from each `ActionsInput` and creates the
+  corresponding `AbstractAction` subclass (e.g., `"placeCard"` → `PlaceCard`,
+  `"cardUsesAttack"` → `CardUsesAttack`).
+- The `Deck` constructor reads the card name from each `CardInput` and creates the appropriate
+  `Minion` subclass (e.g., `"Goliath"` → `Goliath`, `"Disciple"` → `Disciple`).
+
+### 3. Command Pattern
+**Interface:** `actions/ExecuteAction.java`
+**Abstract class:** `actions/AbstractAction.java`
+**Concrete commands:**
+- Query commands: `GetPlayerDeck`, `GetPlayerTurn`, `GetPlayerHero`, `GetPlayerMana`,
+  `GetCardsInHand`, `GetCardsOnTable`, `GetCardAtPosition`
+- Game-play commands: `PlaceCard`, `EndTurn`, `CardUsesAttack`, `CardUsesAbility`
+
+Each game action is encapsulated as an object implementing the `ExecuteAction` interface.
+- All action objects are created and stored in an `ArrayList<AbstractAction>` queue.
+- `Game.executeActions()` iterates over the queue, calling `executeAction()` on each command.
+- This decouples the invoker (`Game`) from the concrete action logic.
+
+### 4. Strategy Pattern
+**Interface:** `cards/SpecialAbility.java`
+**Concrete strategies:** `Disciple`, `Miraj`, `TheCursedOne`, `TheRipper`
+
+The `SpecialAbility` interface defines a single method `useAbility(Minion target)`, and each
+special minion provides its own implementation:
+- `Disciple` — adds +2 health to an allied minion.
+- `TheRipper` — reduces an enemy's attack damage by 2.
+- `Miraj` — swaps its own health with the target's health.
+- `TheCursedOne` — swaps the target's health and attack damage.
+
+This allows the ability behavior to vary independently of the cards that use it.
+
+### 5. Template Method Pattern
+**Abstract class:** `actions/AbstractAction.java`
+**Concrete subclasses:** all action classes in `actions/`
+
+`AbstractAction` defines the skeleton for action processing:
+- The constructor extracts and stores common fields from `ActionsInput` (command, coordinates,
+  player index, etc.).
+- A shared helper method `cardCoordsOutput()` provides reusable output formatting.
+- Each concrete subclass overrides `executeAction()` to supply the specific behavior, while
+  relying on the common structure and fields defined in the abstract class.
+
+### 6. Inheritance and Polymorphism
+**Card hierarchy:**
+- `GeneralCard` (abstract base) → `Minion` → `Berserker`, `Goliath`, `Sentinel`, `Warden`,
+  `Disciple`, `Miraj`, `TheCursedOne`, `TheRipper`
+- `GeneralCard` (abstract base) → `Hero`
+
+**Action hierarchy:**
+- `AbstractAction` (abstract base, implements `ExecuteAction`) → all concrete action classes
+
+Both hierarchies make extensive use of polymorphism:
+- `Minion.prepareOutput()` overrides `GeneralCard.prepareOutput()` to include the
+  `attackDamage` field.
+- All action subclasses are stored and invoked through the `AbstractAction` / `ExecuteAction`
+  reference, so `Game.executeActions()` does not need to know the concrete action type.
+
+
 ## `actions/`
   This package contains classes representing the possible actions that can take place in a game, based on an AbstractAction.
 #### Possible actions:
